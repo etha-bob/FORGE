@@ -1,0 +1,37 @@
+window.ForgeProgram = [
+  { key:'upperA', name:'Upper A', kicker:'Pull · Press', accent:'#ff2e3f', exercises:[
+    { id:'pull-up', n:'Pull-Up Progression', sets:3, rep:'3–8', rest:180, sw:0, sr:3, bodyweight:true, note:'Clean reps first. Then use controlled negatives or safe foot assistance if needed.' },
+    { id:'flat-db-bench', n:'Flat DB Bench Press', sets:3, rep:'6–10', rest:150, sw:40, sr:8 },
+    { id:'one-arm-row', n:'One-Arm DB Row', sets:3, rep:'8–12', rest:120, sw:45, sr:10, note:'Each arm — log the weaker side.' },
+    { id:'shoulder-press', n:'Seated DB Shoulder Press', sets:3, rep:'8–12', rest:120, sw:25, sr:10 },
+    { id:'incline-db-press', n:'Incline DB Press', sets:2, rep:'10–15', rest:90, sw:35, sr:10 },
+    { id:'lateral-raise', n:'DB Lateral Raise', sets:2, rep:'12–20', rest:60, sw:10, sr:15 },
+    { id:'bicep-curl', n:'DB Bicep Curl', sets:2, rep:'10–15', rest:60, sw:20, sr:12 },
+    { id:'overhead-triceps', n:'DB Overhead Triceps Ext.', sets:2, rep:'10–15', rest:60, sw:25, sr:12 },
+  ]},
+  { key:'lowerA', name:'Lower A', kicker:'Squat · Hinge', accent:'#23d3a0', exercises:[
+    { id:'goblet-squat', n:'DB Goblet Squat', sets:3, rep:'8–12', rest:150, sw:55, sr:8 },
+    { id:'romanian-deadlift', n:'DB Romanian Deadlift', sets:3, rep:'8–12', rest:150, sw:45, sr:10 },
+    { id:'bulgarian-split-squat', n:'DB Bulgarian Split Squat', sets:3, rep:'8–12', rest:120, sw:20, sr:10, note:'Per leg — log the weaker side.' },
+    { id:'calf-raise', n:'Standing DB Calf Raise', sets:3, rep:'12–20', rest:60, sw:55, sr:15 },
+    { id:'hanging-leg-raise', n:'Hanging Leg Raise', sets:3, rep:'8–15', rest:75, sw:0, sr:10, bodyweight:true },
+  ]},
+  { key:'upperB', name:'Upper B', kicker:'Press · Pull', accent:'#ff5a47', exercises:[
+    { id:'incline-db-press', n:'Incline DB Press', sets:3, rep:'6–10', rest:150, sw:40, sr:8 },
+    { id:'chest-supported-row', n:'Chest-Supported DB Row', sets:3, rep:'8–12', rest:120, sw:40, sr:10 },
+    { id:'pull-up', n:'Pull-Up Progression', sets:2, rep:'3–8', rest:180, sw:0, sr:3, bodyweight:true, note:'Fewer sets today; pressing is the priority.' },
+    { id:'arnold-press', n:'DB Arnold Press', sets:3, rep:'8–12', rest:120, sw:25, sr:10 },
+    { id:'pullover', n:'DB Pullover', sets:2, rep:'10–15', rest:90, sw:40, sr:12 },
+    { id:'lateral-raise', n:'DB Lateral Raise', sets:2, rep:'12–20', rest:60, sw:10, sr:15 },
+    { id:'hammer-curl', n:'DB Hammer Curl', sets:2, rep:'10–15', rest:60, sw:20, sr:12 },
+    { id:'skull-crusher', n:'DB Skull Crusher', sets:2, rep:'10–15', rest:60, sw:20, sr:12 },
+  ]},
+  { key:'lowerB', name:'Lower B', kicker:'Unilateral · Glutes', accent:'#14b8e0', exercises:[
+    { id:'bulgarian-split-squat', n:'DB Bulgarian Split Squat', sets:3, rep:'8–12', rest:150, sw:20, sr:10, note:'Per leg — log the weaker side.' },
+    { id:'hip-thrust', n:'DB Hip Thrust', sets:3, rep:'10–15', rest:120, sw:45, sr:12, note:'Upper back on bench; hold one dumbbell across the hips.' },
+    { id:'reverse-lunge', n:'DB Reverse Lunge', sets:3, rep:'8–12', rest:120, sw:15, sr:10, note:'Per leg — log the weaker side.' },
+    { id:'single-leg-rdl', n:'Single-Leg DB Romanian Deadlift', sets:3, rep:'8–12', rest:120, sw:20, sr:10, note:'Per leg. Use the bench lightly for balance if needed.' },
+    { id:'calf-raise', n:'DB Single-Leg Calf Raise', sets:3, rep:'12–20', rest:60, sw:25, sr:15, note:'Per leg.' },
+    { id:'plank', n:'Side Plank', sets:3, rep:'30–60s', rest:60, sw:0, sr:30, metric:'sec', bodyweight:true, note:'Log seconds for the weaker side.' },
+  ]},
+];
