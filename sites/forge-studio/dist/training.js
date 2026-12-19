@@ -9,6 +9,7 @@
     sprint: { name: 'Sprint', unit: 'sec', better: 'lower' },
     handstand: { name: 'Handstand hold', unit: 'sec', better: 'higher' },
     deadHang: { name: 'Dead hang', unit: 'sec', better: 'higher' },
+    hangingLegRaise: { name: 'Hanging Leg Raise', unit: 'reps', better: 'higher' },
     plank: { name: 'Plank hold', unit: 'sec', better: 'higher' },
     custom: { name: 'Custom activity', unit: 'reps', better: 'higher' }
   };

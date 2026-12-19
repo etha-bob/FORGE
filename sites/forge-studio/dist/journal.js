@@ -19,7 +19,7 @@
   const timestamp = value => number(value) && Number(value) >= 0 && Number(value) < 8640000000000000;
   const bool = value => typeof value === 'boolean';
   const unitIds = new Set(['reps','sec','min','m','km','mi','lb','kg']);
-  const kinds = new Set(['pushups','sprint','handstand','deadHang','plank','custom']);
+  const kinds = new Set(['pushups','sprint','handstand','deadHang','hangingLegRaise','plank','custom']);
   const today = () => {
     const date = new Date();
     return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
