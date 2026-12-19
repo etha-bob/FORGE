@@ -21,15 +21,12 @@ It is designed for GitHub Pages and an iPhone home-screen install.
 - Safely merge v1/v2 backups without overwriting existing history
 - Work fully offline, including locally stored exercise start/finish guides
 
-## Deploy free on GitHub Pages (2 minutes)
-1. Create a new public repo on GitHub (e.g. `forge`).
-2. Upload the repository contents (`index.html`, `forge-core.js`, `sw.js`,
-   `manifest.webmanifest`, and `assets/`) to the root of the repo.
-3. Go to **Settings → Pages**.
-4. Under "Build and deployment", set **Source = Deploy from a branch**,
-   **Branch = main**, **Folder = / (root)**. Save.
-5. Wait ~1 minute. Your site is live at:
-   `https://YOUR-USERNAME.github.io/forge/`
+## Deploy the journal on GitHub Pages
+
+In **Settings → Pages**, choose **GitHub Actions** as the publishing source.
+The **Deploy FORGE to GitHub Pages** workflow publishes
+`sites/forge-studio/dist` at the Pages URL when those files change on `main`.
+You can also run it from the **Actions** tab.
 
 ## Make it feel like a real app on your iPhone
 1. Open the live URL in **Safari** on your iPhone 16 Pro Max.
