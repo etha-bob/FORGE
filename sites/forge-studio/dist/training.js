@@ -88,6 +88,24 @@
     return row.kind === 'sprint' ? formatNumber(row.distance) + ' m sprint' : row.name;
   }
 
+  function groupActivities(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+      const key = activityGroup(row);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    }
+    return groups;
+  }
+
+  function bestActivity(rows) {
+    return rows.reduce((best, row) => {
+      const delta = Number(row.value) - Number(best.value);
+      const improved = row.better === 'lower' ? delta < 0 : delta > 0;
+      return improved ? row : best;
+    });
+  }
+
   function feedback(message) {
     if (window.ForgeUI?.toast) { ForgeUI.toast(message); return; }
     const status = host?.querySelector('.tr-status');
@@ -178,24 +196,18 @@
 
   function activitySection() {
     const rows = activities();
-    const groups = new Map();
-    rows.forEach(row => {
-      const key = activityGroup(row);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(row);
-    });
+    const groups = groupActivities(rows);
     if (!groups.has(selectedFilter)) selectedFilter = '';
     const filtered = selectedFilter ? groups.get(selectedFilter) : rows;
     const list = displayAll ? filtered : filtered.slice(0, 6);
-    const best = group => group.reduce((a,b) => (a.better === 'lower' ? b.value < a.value : b.value > a.value) ? b : a);
-    const performance = selectedFilter && filtered.length ? best(filtered) : null;
+    const performance = selectedFilter && filtered.length ? bestActivity(filtered) : null;
     return `<section class="tr-activity">
       <div class="tr-sectionhead"><div><h2>Off-day activities</h2><p>Track a max set, sprint time, or skill hold between lifting days.</p></div>
       <button class="tr-primary" data-log type="button"><span aria-hidden="true">＋</span> Log activity</button></div>
       ${rows.length ? `<div class="tr-activity-filters"><label>Activity history<select data-filter>${['<option value="">All activities</option>', ...[...groups].map(([key,group])=>`<option value="${escape(key)}" ${selectedFilter===key?'selected':''}>${escape(activityLabel(group[0]))} (${escape(group[0].unit)}${group[0].kind==='custom'?', '+escape(group[0].better)+' is best':''})</option>`)].join('')}</select></label>
       ${performance ? `<div class="tr-best"><small>Personal best</small><strong>${formatNumber(performance.value)} ${escape(performance.unit)}</strong></div>` : ''}</div>
       <ul class="tr-records">${list.map(row=>{
-        const isBest=best(groups.get(activityGroup(row))).value===row.value;
+        const isBest=bestActivity(groups.get(activityGroup(row))).value===row.value;
         return `<li><div><b>${escape(activityLabel(row))}</b><small>${displayDate(row.date)}${isBest?' · Personal best':''}</small>${row.notes?`<p>${escape(row.notes)}</p>`:''}</div>
           <strong>${formatNumber(row.value)} <em>${escape(row.unit)}</em></strong>
           <div class="tr-record-actions"><button type="button" data-edit="${escape(row.id)}">Edit</button><button type="button" data-delete="${escape(row.id)}" aria-label="Delete ${escape(activityLabel(row))} from ${displayDate(row.date)}">Delete</button></div></li>`;
@@ -258,5 +270,8 @@
     selected=key;
     window.ForgeUI.go('training');
   }
-  window.ForgeTraining = { render, summary, start, selectDay, optional: editActivity, activities };
+  window.ForgeTraining = {
+    render, summary, start, selectDay, optional: editActivity,
+    activities, groupActivities, activityLabel, bestActivity
+  };
 })();

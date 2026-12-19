@@ -9,6 +9,7 @@
   let range = 30;
   let movementKey = '';
   let movementDay = '';
+  let activityKey = '';
 
   function dateKey(date = new Date()) {
     const pad = value => String(value).padStart(2, '0');
@@ -62,9 +63,9 @@
     const line = points.map(([x, y], index) => (index ? 'L' : 'M') + x + ',' + y).join(' ');
     const marks = points.map(([x, y], index) => {
       const row = rows[index];
-      return `<circle cx="${x}" cy="${y}" r="${points.length > 50 ? 1.4 : 2.4}" class="fm-point"><title>${longDate.format(localDate(row.date))} · ${row.setLabel}</title></circle>`;
+      return `<circle cx="${x}" cy="${y}" r="${points.length > 50 ? 1.4 : 2.4}" class="fm-point"><title>${longDate.format(localDate(row.date))} · ${html(row.setLabel)}</title></circle>`;
     }).join('');
-    return `<div class="fm-chart" role="img" aria-label="${label} from ${longDate.format(localDate(start))} to ${longDate.format(localDate(end))}. ${rows.length} entries.">
+    return `<div class="fm-chart" role="img" aria-label="${html(label)} from ${longDate.format(localDate(start))} to ${longDate.format(localDate(end))}. ${rows.length} entries.">
       <div class="fm-ylabels"><span>${setNumber.format(high)}</span><span>${setNumber.format((low + high) / 2)}</span><span>${setNumber.format(low)}</span></div>
       <div class="fm-plot"><svg aria-hidden="true" viewBox="0 0 400 102" preserveAspectRatio="none">
         <g class="fm-gridlines">${[3,51,100].map(y => `<line x1="0" x2="400" y1="${y}" y2="${y}"/>`).join('')}</g>
@@ -178,20 +179,65 @@
       '<p class="fm-move-empty">No sets logged for this movement and session in this period.</p>'}</div></section>`;
   }
 
+  function activityPanel(activities, start, end) {
+    const head = `<div class="fm-activity-head"><h2>Off-day activity progress</h2>
+      <button class="outline-action" type="button" data-shell-action="optional">Log activity</button></div>`;
+    if (!activities.length) {
+      return `<section class="fm-section">${head}<div class="fm-history"><p class="fm-no-history">Log an off-day activity to see your results here.</p></div></section>`;
+    }
+    const groups = ForgeTraining.groupActivities(activities);
+    if (!groups.has(activityKey)) {
+      const inPeriod = ForgeTraining.groupActivities(within(activities, start, end));
+      activityKey = (inPeriod.size ? inPeriod : groups).keys().next().value;
+    }
+    const options = [...groups].map(([key, [row]]) => {
+      const direction = row.kind === 'custom' ? ', ' + row.better + ' is better' : '';
+      const label = ForgeTraining.activityLabel(row) + ' (' + row.unit + direction + ')';
+      return `<option value="${html(key)}"${key === activityKey ? ' selected' : ''}>${html(label)}</option>`;
+    }).join('');
+    const group = groups.get(activityKey);
+    const selected = group[0];
+    const rows = within(group, start, end).reverse();
+    const unit = html(selected.unit);
+    const resultLabel = row => setNumber.format(Number(row.value)) + ' ' + row.unit;
+    const latest = rows.at(-1);
+    let results = '<p class="fm-move-empty">No results in this period. Choose a longer range to see earlier entries.</p>';
+    if (latest) {
+      const best = ForgeTraining.bestActivity(rows);
+      const change = rows.length > 1 ? signed(latest.value - rows[0].value, setNumber) + ' ' + unit : '—';
+      const points = rows.map(row => ({date:row.date, value:Number(row.value), setLabel:resultLabel(row)}));
+      const dateLabel = row => longDate.format(localDate(row.date));
+      const entries = [...rows].reverse().map(row => `<tr><td>${dateLabel(row)}</td><td>${html(resultLabel(row))}</td></tr>`).join('');
+      results = `<div class="fm-stat-grid fm-activity-stats">
+        ${metric('Latest', html(resultLabel(latest)), dateLabel(latest))}
+        ${metric('Best in period', html(resultLabel(best)), selected.better === 'lower' ? 'Lower is better' : 'Higher is better')}
+        ${metric('Change', change, rows.length > 1 ? 'First to latest' : 'Requires two results')}
+        </div>
+        ${chart(points,start,end,ForgeTraining.activityLabel(selected) + ' (' + selected.unit + ')')}
+        <details class="fm-move-entries"><summary>Logged results (${rows.length})</summary>
+          <table><thead><tr><th scope="col">Date</th><th scope="col">Result</th></tr></thead><tbody>${entries}</tbody></table>
+        </details>`;
+    }
+    return `<section class="fm-section">${head}<div class="fm-card fm-movement">
+      <div class="fm-move-filters fm-activity-filter"><label>Activity<select data-fm-move="activity">${options}</select></label></div>
+      ${results}</div></section>`;
+  }
+
   function render(host) {
     if (!host) return;
     const updating = Boolean(host.querySelector('#fm-progress'));
     const today = dateKey();
     const sessions = ForgeTraining.summary().sessions;
     const movements = trainedMovements();
-    const earliest = sessions.map(session => session.date).filter(validDate).sort()[0] || today;
+    const activities = ForgeTraining.activities().filter(row => validDate(row.date) && Number.isFinite(Number(row.value)));
+    const earliest = [...sessions, ...activities].map(row => row.date).filter(validDate).sort()[0] || today;
     const start = range ? offsetDay(today, 1 - range) : earliest;
     host.innerHTML = `<div id="fm-progress" class="fm-page${updating ? ' fm-updated' : ''}">
-      <header class="fm-heading"><div><h1>PROGRESS<span>.</span></h1><p>Review your workouts and compare exercise performance over time.</p></div>
+      <header class="fm-heading"><div><h1>PROGRESS<span>.</span></h1><p>Review your workout and off-day activity results over time.</p></div>
         <a class="outline-action fm-history-link" href="legacy/index.html#view=history">Workout history</a></header>
       <div class="fm-period"><span>${longDate.format(localDate(start))} – ${longDate.format(localDate(today))}</span>
         ${segmented([[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'All time']],range,'range','Time period')}</div>
-      ${trainingSummary(start,today,sessions)}${movementPanel(movements,start,today)}
+      ${trainingSummary(start,today,sessions)}${movementPanel(movements,start,today)}${activityPanel(activities,start,today)}
     </div>`;
     const page = host.querySelector('#fm-progress');
     page.addEventListener('change', event => {
@@ -200,8 +246,10 @@
       if (control.dataset.fmMove === 'exercise') {
         movementKey = control.value;
         movementDay = '';
-      } else {
+      } else if (control.dataset.fmMove === 'context') {
         movementDay = control.value;
+      } else {
+        activityKey = control.value;
       }
       render(host);
       host.querySelector('[data-fm-move="' + control.dataset.fmMove + '"]')?.focus({preventScroll:true});

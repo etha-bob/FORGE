@@ -114,7 +114,7 @@
   window.addEventListener('hashchange',route);
   window.addEventListener('pageshow',e=>{if(e.persisted) show(page,false);});
   window.addEventListener('forge:change',event=>{
-    if(!event.detail && page!=='today') show(page,false);
+    if(page==='progress' || (!event.detail && page!=='today')) show(page,false);
     else refresh();
   });
   window.addEventListener('storage',()=>{if (!document.querySelector('dialog[open]')) show(page,false);});
