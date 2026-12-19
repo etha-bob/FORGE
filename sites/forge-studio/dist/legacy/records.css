@@ -100,16 +100,34 @@
 .records-note p {margin-top:.4rem}
 .records-summary-actions {justify-content:flex-start;flex-wrap:wrap;margin-top:1.2rem}
 @media(max-width:760px) {
+  .records-view {padding-bottom:0}
+  .records-header {flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
+  .records-header h1 {flex:1;font-size:var(--page-title,2.8rem);text-wrap:balance}
+  .records-toolbar {flex-wrap:wrap;padding:.6rem 0;margin-bottom:.85rem;gap:.5rem}
+  .records-switch button,.records-month-button {min-width:44px;min-height:44px}
   .records-calendar-layout {grid-template-columns:minmax(0,1fr)}
   .records-day-detail>h2 {margin-bottom:.65rem}
   .records-exercise-grid {grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:540px) {
-  .records-header {align-items:flex-start;flex-direction:column;gap:.8rem;margin-bottom:1rem}
-  .records-toolbar {flex-wrap:wrap;gap:.45rem}
-  .records-day {min-height:39px}
+  .records-switch button {padding-inline:2vw}
+  .records-tool {flex:1;max-width:max-content;padding-inline:0;text-wrap:balance}
+  .records-calendar {padding:.75rem}
+  .records-month {flex-wrap:wrap;margin-bottom:.35rem;gap:.4rem}
+  .records-month h2 {flex:1;font-size:clamp(1.45rem,6.8vw,1.65rem)}
+  .records-month-button {padding-inline:.45rem}
+  .records-month-total {margin-top:.7rem;padding-top:.55rem}
   .records-entry summary {gap:.65rem}
-  .records-stats dt {font-size:.71rem}
-  .records-stats {padding:.9rem 0}
+  .records-stats {grid-template-columns:1fr 1.15fr .85fr;padding:.9rem 0}
+  .records-stats>div {display:grid;grid-row:span 2;grid-template-rows:subgrid;padding-inline:2vw}
+  .records-stats dt {font-size:.72rem;letter-spacing:0}
   .records-summary-banner {min-height:170px}
+  .records-summary-actions {gap:.5rem}
+  .records-summary-actions button {flex:auto}
+}
+@media(max-width:360px) {
+  .records-entry summary {display:grid;grid-template-columns:1fr auto;gap:.2rem .65rem}
+  .records-entry-meta {text-align:left}
+  .records-disclosure {grid-area:1/2/3}
+  .records-summary-actions button {width:100%}
 }

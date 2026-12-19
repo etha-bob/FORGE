@@ -60,3 +60,17 @@ You can also run it from the **Actions** tab.
 ```powershell
 node tests/forge-core.test.js
 ```
+
+## Check the mobile journal
+
+Serve the same directory GitHub Pages publishes from the repository root.
+
+```powershell
+python -m http.server 4173 --bind 127.0.0.1 --directory sites/forge-studio/dist
+```
+
+With Playwright and Chromium available, run `node tests/mobile.test.js` in a
+second terminal. Set `FORGE_BROWSER` to use an installed Chromium browser
+executable or `FORGE_URL` to use another local server. The test uses a fresh
+browser profile to check phone layouts, touch navigation, keyboard space,
+activity logging, workout resumption and offline use.

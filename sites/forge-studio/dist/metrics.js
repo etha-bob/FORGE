@@ -61,18 +61,67 @@
       100 - (row.value - low) / (high - low) * 97
     ]);
     const line = points.map(([x, y], index) => (index ? 'L' : 'M') + x + ',' + y).join(' ');
-    const marks = points.map(([x, y], index) => {
-      const row = rows[index];
-      return `<circle cx="${x}" cy="${y}" r="${points.length > 50 ? 1.4 : 2.4}" class="fm-point"><title>${longDate.format(localDate(row.date))} · ${html(row.setLabel)}</title></circle>`;
-    }).join('');
-    return `<div class="fm-chart" role="img" aria-label="${html(label)} from ${longDate.format(localDate(start))} to ${longDate.format(localDate(end))}. ${rows.length} entries.">
+    const result = row => `${longDate.format(localDate(row.date))} · ${html(row.setLabel)}`;
+    const marks = points.map(([x, y], index) =>
+      `<circle cx="${x}" cy="${y}" r="${points.length > 50 ? 1.4 : 2.4}" class="fm-point"><title>${result(rows[index])}</title></circle>`
+    ).join('');
+    const slider = rows.length > 1 ? `role="slider" tabindex="0" aria-label="${html(label)}"
+      aria-valuemin="1" aria-valuemax="${rows.length}" aria-valuenow="${rows.length}" aria-valuetext="${result(rows.at(-1))}"` : '';
+    return `<div class="fm-chart" role="${slider ? 'group' : 'img'}" aria-label="${html(label)} from ${longDate.format(localDate(start))} to ${longDate.format(localDate(end))}. ${rows.length} entries.">
       <div class="fm-ylabels"><span>${setNumber.format(high)}</span><span>${setNumber.format((low + high) / 2)}</span><span>${setNumber.format(low)}</span></div>
-      <div class="fm-plot"><svg aria-hidden="true" viewBox="0 0 400 102" preserveAspectRatio="none">
+      <div class="fm-plot" ${slider}><svg aria-hidden="true" viewBox="0 0 400 102" preserveAspectRatio="none">
         <g class="fm-gridlines">${[3,51,100].map(y => `<line x1="0" x2="400" y1="${y}" y2="${y}"/>`).join('')}</g>
         <path d="${line} L${points.at(-1)[0]},101 L${points[0][0]},101 Z" class="fm-fill"/>
         <path d="${line}" class="fm-line"/>${marks}</svg></div>
       <div class="fm-axis"><span>${shortDate.format(localDate(start))}</span><span>${shortDate.format(localDate(end))}</span></div>
+      ${slider ? '<span class="fm-readout">Select a point to see the result</span>' : ''}
     </div>`;
+  }
+
+  function enableChart(plot) {
+    const marks = [...plot.querySelectorAll('.fm-point')];
+    const readout = plot.parentElement.querySelector('.fm-readout');
+    const {width, height} = plot.querySelector('svg').viewBox.baseVal;
+    const points = marks.map(mark => ({x:mark.cx.baseVal.value / width, y:mark.cy.baseVal.value / height}));
+    let index = marks.length - 1;
+    function select(next) {
+      if (index === next && marks[index].classList.contains('fm-selected')) return;
+      marks[index].classList.remove('fm-selected');
+      index = Math.max(0, Math.min(marks.length - 1, next));
+      const mark = marks[index];
+      mark.classList.add('fm-selected');
+      readout.classList.add('fm-selected');
+      readout.textContent = mark.textContent;
+      plot.setAttribute('aria-valuenow', index + 1);
+      plot.setAttribute('aria-valuetext', mark.textContent);
+    }
+    function inspect(event) {
+      const rect = plot.getBoundingClientRect();
+      let nearest = 0, distance = Infinity;
+      points.forEach(({x, y}, i) => {
+        const dx = x * rect.width - (event.clientX - rect.left);
+        const dy = y * rect.height - (event.clientY - rect.top);
+        const d = dx * dx + dy * dy;
+        if (d < distance) { nearest = i; distance = d; }
+      });
+      select(nearest);
+    }
+    plot.addEventListener('click', inspect);
+    // Wait for a horizontal drag so scrolling the page doesn't change the result.
+    let origin;
+    plot.addEventListener('pointerdown', event => { origin = {x:event.clientX, y:event.clientY}; });
+    plot.addEventListener('pointermove', event => {
+      if (event.buttons !== 1 || !origin || !event.isPrimary) return;
+      if (Math.abs(event.clientX - origin.x) > Math.max(5, Math.abs(event.clientY - origin.y))) inspect(event);
+    });
+    plot.addEventListener('pointerup', () => { origin = null; });
+    plot.addEventListener('pointercancel', () => { origin = null; });
+    plot.addEventListener('keydown', event => {
+      const targets = {ArrowLeft:index-1, ArrowDown:index-1, ArrowRight:index+1, ArrowUp:index+1, Home:0, End:marks.length-1};
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      select(targets[event.key]);
+    });
   }
 
   function metric(label, value, context) {
@@ -175,12 +224,12 @@
       <label>Session<select data-fm-move="context">${choices(contexts,context,'label')}</select></label>
       </div>${latest ? `<div class="fm-move-result"><h3>${label}</h3><strong>${latest.setLabel}</strong><span>Latest · ${longDate.format(localDate(latest.date))}</span></div>
       ${chart(rows,start,end,label + ' (' + unit + ')')}
-      <details class="fm-move-entries"><summary>Session results (${rows.length})</summary><table><thead><tr><th>Date</th><th>Best set</th><th>Working sets</th></tr></thead><tbody>${entries}</tbody></table></details>` :
+      <details class="fm-move-entries"><summary>Session results (${rows.length})</summary><table><thead><tr><th scope="col">Date</th><th scope="col">Best set</th><th scope="col" aria-label="Working sets"><span>Working </span>sets</th></tr></thead><tbody>${entries}</tbody></table></details>` :
       '<p class="fm-move-empty">No sets logged for this movement and session in this period.</p>'}</div></section>`;
   }
 
   function activityPanel(activities, start, end) {
-    const head = `<div class="fm-activity-head"><h2>Off-day activity progress</h2>
+    const head = `<div class="fm-activity-head"><h2>Off-day activity<span> progress</span></h2>
       <button class="outline-action" type="button" data-shell-action="optional">Log activity</button></div>`;
     if (!activities.length) {
       return `<section class="fm-section">${head}<div class="fm-history"><p class="fm-no-history">Log an off-day activity to see your results here.</p></div></section>`;
@@ -240,6 +289,7 @@
       ${trainingSummary(start,today,sessions)}${movementPanel(movements,start,today)}${activityPanel(activities,start,today)}
     </div>`;
     const page = host.querySelector('#fm-progress');
+    page.querySelectorAll('.fm-plot[role="slider"]').forEach(enableChart);
     page.addEventListener('change', event => {
       const control = event.target.closest('[data-fm-move]');
       if (!control) return;

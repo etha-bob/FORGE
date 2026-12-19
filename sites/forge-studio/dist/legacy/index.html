@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -30,9 +30,9 @@
   <!-- WORKOUT -->
   <section id="workout" class="view">
     <header class="wk-head">
-      <div><button class="wk-back" type="button" id="wkBack" aria-label="Return to training">Training</button>
+      <div><button class="wk-back" type="button" id="wkBack" aria-label="Return to training"><span>Training</span></button>
       <h1><span id="wkTitle"></span><span class="period">.</span></h1></div>
-      <button class="wk-pause" type="button" id="wkQuit"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1"/><rect x="14" y="4" width="4.5" height="16" rx="1"/></svg>Pause workout</button>
+      <button class="wk-pause" type="button" id="wkQuit" aria-label="Pause workout"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1"/><rect x="14" y="4" width="4.5" height="16" rx="1"/></svg><span>Pause<span class="wk-detail"> workout</span></span></button>
     </header>
     <div class="wkprog">
       <div class="wk-counts"><span id="wkExLab"></span><span id="wkSetLab"></span></div>
@@ -48,7 +48,7 @@
           <div id="setRows"></div>
         </div>
         <nav class="exnav" aria-label="Exercise navigation">
-          <button type="button" class="wk-secondary" id="navPrev">Previous exercise</button>
+          <button type="button" class="wk-secondary" id="navPrev" aria-label="Previous exercise"><span>Previous<span class="wk-detail"> exercise</span></span></button>
           <button type="button" class="wk-primary" id="navNext">Next exercise</button>
         </nav>
       </div>
@@ -503,6 +503,19 @@ document.querySelector('a.skip').addEventListener('click',event=>{
   event.preventDefault();
   $('app').focus();
 });
+// Keep the whole set visible when the phone keyboard opens over the logger.
+window.visualViewport?.addEventListener('resize',()=>{
+  const field=document.activeElement;
+  if(!field?.matches('#workout input, #sessionNotes') || visualViewport.scale!==1) return;
+  requestAnimationFrame(()=>{
+    if(document.activeElement!==field) return;
+    const row=field.closest('.setrow')||field;
+    const rect=row.getBoundingClientRect();
+    if(rect.top<visualViewport.offsetTop || rect.bottom>visualViewport.offsetTop+visualViewport.height){
+      row.scrollIntoView({block:'center'});
+    }
+  });
+});
 // Previous performance is scoped to the exact A/B day, then matched by stable exercise id.
 function prevForExercise(dayKey,id,name){
   const previous=ForgeCore.findPreviousExercise(LS.get(K_HIST,[]),dayKey,id,name);
@@ -599,8 +612,8 @@ function renderExercise(){
     <img class="wk-photo" src="${picture}" alt="">
     <div class="wk-movement-copy">
       ${family?`<div class="wk-eyebrow">${esc(family.kicker)}</div>`:''}
-      <h2>${esc(ex.name)}</h2>
-      <button type="button" id="howBtn" class="wk-guide"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1.5 6-1.3 9 1 3-2.3 6-2.5 9-1v14c-3-1.4-6-1.2-9 1-3-2.2-6-2.4-9-1zM12 6v14"/></svg>Exercise guide</button>
+      <h2 tabindex="-1">${esc(ex.name)}</h2>
+      <button type="button" id="howBtn" class="wk-guide" aria-label="Exercise guide" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1.5 6-1.3 9 1 3-2.3 6-2.5 9-1v14c-3-1.4-6-1.2-9 1-3-2.2-6-2.4-9-1zM12 6v14"/></svg><span><span class="wk-detail">Exercise </span>guide</span></button>
     </div>`;
   $('wkPrescription').innerHTML=`
     <dl class="wk-rx"><div><dt>Sets</dt><dd>${ex.sets.length}</dd></div>
@@ -642,7 +655,7 @@ function renderExercise(){
       ${session.trackRir?`<label class="rir-field"><span>Reps in reserve</span><select class="ririnput" data-rir="${i}" aria-label="Reps in reserve for set ${i+1}">
         <option value=""${st.rir==null?' selected':''}>—</option>${[0,1,2,3,4,5].map(v=>`<option value="${v}"${st.rir===v?' selected':''}>${v}</option>`).join('')}
       </select></label>`:''}
-      <button class="chk" type="button" data-chk="${i}" aria-pressed="${!!st.done}" aria-label="${st.done?'Undo':'Complete'} set ${i+1}" title="${st.done?'Undo':'Complete'} set ${i+1}">${ForgeIcons(st.done?'check':'plus',18)}</button>`;
+      <button class="chk" type="button" data-chk="${i}" aria-pressed="${!!st.done}" aria-label="${st.done?'Undo':'Log'} set ${i+1}" title="${st.done?'Undo':'Log'} set ${i+1}">${st.done?ForgeIcons('check',18):ForgeIcons('plus',18)+'<span>Log</span>'}</button>`;
     rows.appendChild(r);
   });
 
@@ -658,6 +671,9 @@ function renderExercise(){
     };
   });
   rows.querySelectorAll('input').forEach(inp=>{
+    inp.setAttribute('enterkeyhint','done');
+    inp.onfocus=()=>inp.select();
+    inp.onkeydown=event=>{ if(event.key==='Enter') inp.blur(); };
     inp.onchange=()=>{
       const i=+inp.id.slice(1), a=inp.id[0];
       let v=parseFloat(inp.value)||0;
@@ -716,11 +732,21 @@ function rowsRirValue(i){
 }
 
 /* ============================ NAV ============================ */
+function changeExercise(index){
+  session.current=index;
+  saveActive();
+  renderExercise();
+  // A long set list can leave the new movement entirely above the viewport.
+  const heading=$('wkMovement').querySelector('h2');
+  heading.focus({preventScroll:true});
+  const progress=$('wkProgress').parentElement;
+  if(progress.getBoundingClientRect().top<0) progress.scrollIntoView({block:'start'});
+}
 $('navNext').onclick=()=>{
-  if(session.current<session.exercises.length-1){ session.current++; saveActive(); renderExercise(); }
+  if(session.current<session.exercises.length-1) changeExercise(session.current+1);
   else finishWorkout();
 };
-$('navPrev').onclick=()=>{ if(session.current>0){ session.current--; saveActive(); renderExercise(); } };
+$('navPrev').onclick=()=>{ if(session.current>0) changeExercise(session.current-1); };
 $('wkBack').onclick=()=>{ pauseSessionClock(); go('home'); renderHome(); releaseWake(); };
 $('wkQuit').onclick=()=>{
   if(confirm('Pause this workout and return to Training? Your sets are saved.')){
@@ -834,8 +860,12 @@ function hideRestTimer(){
   timer.classList.remove('show');
   if(timer.open) {
     timer.close();
-    const next=$('setRows').querySelector('.current .chk')||$('navNext');
-    if($('workout').classList.contains('active')) next.focus({preventScroll:true});
+    if($('workout').classList.contains('active')){
+      const row=$('setRows').querySelector('.current');
+      const next=row?row.querySelector('.chk'):$('navNext');
+      next.focus({preventScroll:true});
+      (row||next).scrollIntoView({block:'nearest'});
+    }
   }
 }
 function endTimer(){
@@ -1092,10 +1122,14 @@ function openGuide(name,id){
   const media=Object.hasOwn(MEDIA,id)?MEDIA[id]:Object.hasOwn(LEGACY_MEDIA,name)?LEGACY_MEDIA[name]:null;
   $('guideTitle').textContent=name;
   if(g){
-    $('guideFig').innerHTML=media?`<div class="posegrid">
-      <figure class="pose"><img src="assets/exercises/${media}-start.jpg" alt="${esc(name)} starting position"><figcaption>Start</figcaption></figure>
-      <figure class="pose"><img src="assets/exercises/${media}-finish.jpg" alt="${esc(name)} finishing position"><figcaption>Finish</figcaption></figure>
-    </div><p class="media-credit">Photos from <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a></p>`:g.fig;
+    $('guideFig').innerHTML=media?`<button type="button" class="posegrid" aria-label="Enlarge start and finish photos" aria-pressed="false">
+      <span class="pose"><img src="assets/exercises/${media}-start.jpg" alt="${esc(name)} starting position"><span>Start</span></span>
+      <span class="pose"><img src="assets/exercises/${media}-finish.jpg" alt="${esc(name)} finishing position"><span>Finish</span></span>
+    </button><p class="media-credit">Photos from <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a></p>`:g.fig;
+    if(media){
+      const photos=$('guideFig').querySelector('.posegrid');
+      photos.onclick=()=>photos.setAttribute('aria-pressed',String(photos.getAttribute('aria-pressed')!=='true'));
+    }
     $('guideCues').innerHTML='<ol class="guide-steps">'+g.cues.map(c=>`<li>${esc(c)}</li>`).join('')+'</ol>';
   } else {
     $('guideFig').innerHTML='';

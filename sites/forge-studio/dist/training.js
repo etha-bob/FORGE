@@ -150,6 +150,7 @@
       elements.distance.disabled = !sprint;
       const unit = custom ? elements.customUnit.value : presets[type].unit;
       dialog.querySelector('[data-result-label]').textContent = (sprint ? 'Time' : 'Result') + ' (' + unit + ')';
+      elements.result.inputMode = unit === 'reps' ? 'numeric' : 'decimal';
       elements.result.min = unit === 'reps' ? '1' : '.01';
       elements.result.step = unit === 'reps' ? '1' : '.01';
     }
@@ -157,7 +158,24 @@
     elements.customUnit.onchange = updateFields;
     dialog.querySelector('.tr-close').onclick = () => dialog.close();
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    // A phone keyboard can shrink just the visual viewport, leaving a fixed sheet behind it.
+    const viewport = window.visualViewport;
+    function fitActivitySheet() {
+      if (!dialog.open || viewport.scale !== 1) return;
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      dialog.style.setProperty('--keyboard-inset', inset + 'px');
+    }
+    const resize = new ResizeObserver(() => {
+      const field = form.querySelector('input:focus, textarea:focus');
+      if (field) field.closest('label').scrollIntoView({ block: 'nearest' });
+    });
+    resize.observe(dialog);
+    viewport?.addEventListener('resize', fitActivitySheet);
+    dialog.addEventListener('close', () => {
+      resize.disconnect();
+      viewport?.removeEventListener('resize', fitActivitySheet);
+      dialog.remove();
+    }, { once: true });
     form.onsubmit = event => {
       event.preventDefault();
       const type = elements.kind.value;
@@ -220,23 +238,24 @@
     host = container;
     const info = summary();
     const program = plan();
-    const day = program.find(item=>item.key===selected) || program.find(item=>item.key===info.nextKey);
+    const day = program.find(item=>item.key===(selected || info.activeKey)) || program.find(item=>item.key===info.nextKey);
     const active = info.activeName;
+    const resuming = active && info.activeKey===day.key;
     const performances = info.sessions.filter(session=>session.dayKey===day.key);
     host.innerHTML = `<div class="tr-view">
       <div class="tr-sectionhead tr-mainhead"><div><h1>Training<span class="period">.</span></h1><p>Your four-day upper/lower split.</p></div>
       <button class="tr-subtle" data-legacy="history" type="button">Workout history</button></div>
-      ${active?`<div class="tr-resume"><span><strong>${escape(active)}</strong> is in progress.</span><button class="tr-primary" data-start type="button">Resume workout</button></div>`:''}
+      ${active && !resuming?`<div class="tr-resume"><span><strong>${escape(active)}</strong> is in progress.</span><button class="tr-primary" data-start type="button">Resume workout</button></div>`:''}
       <div class="tr-split" role="group" aria-label="Select a workout">
         ${program.map((d,index)=>`<button class="tr-day ${d.key===day.key?'tr-selected':''}" data-day="${d.key}" aria-pressed="${d.key===day.key}" type="button">
-          <span class="tr-day-meta">Day ${index+1}${d.key===info.nextKey?'<span class="tr-rec">Up next</span>':''}</span>
+          <span class="tr-day-meta"><span>Day ${index+1}</span>${d.key===(info.activeKey||info.nextKey)?`<span class="tr-rec">${active?'Active':'Up next'}</span>`:''}</span>
           <strong>${d.name}</strong><span class="tr-focus">${d.kicker}</span></button>`).join('')}
       </div>
       <section class="tr-detail"><div class="tr-detail-intro"><img class="tr-session-photo" src="${new URL('assets/exercises/'+imageKeys[day.key]+'-finish.jpg',legacyRoot)}" alt="">
-        <div><p class="tr-eyebrow">${day.key===info.nextKey?'Recommended session':'Rotation session'}</p>
+        <div><p class="tr-eyebrow">${resuming?'Session in progress':day.key===info.nextKey?'Recommended session':'Rotation session'}</p>
         <h2>${day.name}</h2><p>${day.kicker}</p></div>
         <dl><div><dt>Exercises</dt><dd>${day.exercises.length}</dd></div><div><dt>Working sets</dt><dd>${day.exercises.reduce((count,ex)=>count+ex.sets,0)}</dd></div><div><dt>Est. duration</dt><dd>~${estimateMinutes(day)} <small>min</small></dd></div></dl>
-        ${active && info.activeKey!==day.key ? '<p class="tr-active-note">Finish the workout in progress to start this session.</p>' : `<button class="tr-primary" data-start="${day.key}" type="button">${active?'Resume workout':'Start workout'}</button>`}
+        ${active && !resuming ? '<p class="tr-active-note">Finish the workout in progress to start this session.</p>' : `<button class="tr-primary" data-start="${day.key}" type="button">${window.ForgeIcons('play',16)} ${active?'Resume workout':'Start workout'}</button>`}
         ${performances.length?`<span class="tr-last">Last trained ${displayDate(performances[0].date)}</span>`:''}
         </div>
         <div class="tr-movements"><h3>Session exercises</h3><ol>${day.exercises.map((exercise,index)=>`<li><span class="tr-index">${String(index+1).padStart(2,'0')}</span><span>${escape(exercise.n)}</span><strong>${exercise.sets} × ${exercise.rep}</strong></li>`).join('')}</ol></div>

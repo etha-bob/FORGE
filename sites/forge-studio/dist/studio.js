@@ -38,6 +38,7 @@
   }
   window.ForgeUI={icon,today,go,refresh,toast};
   function show(next,scroll=true) {
+    if (page!==next) document.getElementById('feedback').classList.remove('on');
     page=Object.hasOwn(pageNames,next)?next:'today';
     document.title=pageNames[page]+' · FORGE';
     document.querySelectorAll('[data-page]').forEach(link=>{
@@ -75,6 +76,15 @@
     const active=!!training.activeName;
     const dayIndex=program.indexOf(session)+1;
     const days=['Mon','Tue','Thu','Fri'];
+    const splitRows=program.map((d,i)=>{
+      const chosen=d.key===session.key;
+      const status=chosen?(active?'Active':'Up next'):'';
+      return `<button type="button" class="split-row ${chosen?'chosen':''}" data-shell-action="session" data-key="${d.key}"
+        aria-label="View ${esc(d.name)} session, ${days[i]}${status?', '+status:''}">
+        <span class="row-num">0${i+1}</span><span class="split-name">${esc(d.name)}</span>
+        ${status?`<span class="next-tag">${status}</span>`:''}<span class="split-day">${days[i]}</span>
+      </button>`;
+    }).join('');
     const recent=[
       ...training.sessions.map(r=>({name:r.name,detail:r.sets+' sets logged',date:r.date,stamp:r.ts,icon:'barbell',color:'training'})),
       ...ForgeTraining.activities().map(r=>({name:r.kind==='sprint'?r.distance+' m sprint':r.name,detail:format.format(r.value)+' '+r.unit,date:r.date,stamp:r.created||0,icon:'bolt',color:'optional'})),
@@ -83,16 +93,19 @@
       <header class="overview-head"><div><div class="overline">Training journal</div><h1>Daily overview<span class="period">.</span></h1></div>
         <time class="date-block" datetime="${today()}">${icon('calendar',17)}<span class="long-date">${esc(fullDate)}</span><span class="short-date" style="display:none">${esc(smallDate)}</span></time></header>
       <div class="feature-grid">
-        <section class="session-hero"><div class="home-chip">${icon('bolt',16)} ${active?'Session in progress':'Next workout'}</div>
+        <section class="session-hero">
+          <div class="hero-head">
+            <div class="home-chip">${icon('bolt',16)} ${active?'Session in progress':'Next workout'}</div>
+            <span class="hero-position"><span class="session-label">Session </span>0${dayIndex} / 04</span>
+          </div>
           <h2 class="hero-title">${esc(session.name)}</h2>
           <div class="hero-meta"><span>${icon('barbell',17)} ${esc(session.kicker)}</span><i class="hero-sep"></i><span>${session.exercises.length} exercises</span></div>
           <button type="button" class="solid-action" data-shell-action="start">${icon('play',15)} ${active?'Resume workout':'Start workout'}</button>
-          <span class="hero-position">Session 0${dayIndex} / 04</span>
         </section>
         <section class="split-panel" aria-label="Recommended four-day rotation"><div class="split-head"><h2>Weekly split</h2>${icon('stack',19)}</div>
           <div class="split-sub"><span>Sessions this week</span><strong>${training.weekCount} / 4</strong></div>
           <div class="track" aria-hidden="true">${days.map((_,i)=>'<i class="'+(i<training.weekCount?'filled':'')+'"></i>').join('')}</div>
-          <div class="split-rows">${program.map((d,i)=>`<button type="button" class="split-row ${d.key===training.nextKey?'chosen':''}" data-shell-action="session" data-key="${d.key}" aria-label="View ${esc(d.name)} session"><span class="row-num">0${i+1}</span><span class="split-name">${esc(d.name)}</span>${d.key===training.nextKey?'<span class="next-tag">Up next</span>':''}<span class="split-day">${days[i]}</span></button>`).join('')}</div>
+          <div class="split-rows">${splitRows}</div>
         </section>
       </div>
       <div class="lower-grid"><section class="lower-panel"><div class="lower-head"><h2>Recent activity</h2>${icon('activity',18)}</div>
@@ -107,6 +120,13 @@
     session:target=>ForgeTraining.selectDay(target.dataset.key)
   };
   document.addEventListener('click',event=>{
+    const current=event.target.closest('.primary-nav [aria-current="page"]');
+    if(current && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey){
+      event.preventDefault();
+      window.scrollTo(0,0);
+      host.focus({preventScroll:true});
+      return;
+    }
     const target=event.target.closest('[data-shell-action]');
     if(target && Object.hasOwn(actions,target.dataset.shellAction)) actions[target.dataset.shellAction](target);
   });

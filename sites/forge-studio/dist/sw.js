@@ -1,4 +1,4 @@
-const CACHE = 'forge-journal-57d6d2890df5';
+const CACHE = 'forge-journal-5ea3df52c7ab';
 const ASSETS = [
   'index.html','shell.js','studio.js','studio.css',
   'metrics.js','metrics.css','training.js','training.css','journal.js','manifest.webmanifest',

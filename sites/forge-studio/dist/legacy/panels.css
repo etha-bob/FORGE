@@ -40,10 +40,14 @@ body:has(.work-panel[open]) { overflow:hidden; }
 }
 .work-panel .panel-subtitle { margin-bottom:.65rem; text-transform:uppercase; }
 .work-panel p { font-size:1rem; line-height:1.5; color:var(--muted); }
-.work-panel .posegrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.work-panel .posegrid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem;
+  width:100%; padding:0; border:0; background:none; cursor:zoom-in;
+}
+.work-panel .posegrid[aria-pressed=true] { grid-template-columns:1fr; cursor:zoom-out; }
 .work-panel .pose { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:5px; background:#f0f0eb; }
 .work-panel .pose img { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:contain; background:#e7e7e2; }
-.work-panel .pose figcaption {
+.work-panel .pose>span {
   position:absolute; left:.55rem; bottom:.55rem; padding:.2rem .45rem; border-radius:2px;
   color:white; background:#20211ee8; text-transform:uppercase; font:500 .75rem/1.4 var(--mono); letter-spacing:.06em;
 }
@@ -140,9 +144,26 @@ body:has(.work-panel[open]) { overflow:hidden; }
   .work-panel .sheet { max-height:calc(100dvh - max(.75rem,env(safe-area-inset-top))); }
   .work-panel .panel-head { padding:1.05rem 1rem; align-items:center; }
   .work-panel .panel-body { padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .work-panel .posegrid { gap:.5rem; }
+  .work-panel .pose>span { left:.35rem; bottom:.35rem; font-size:.69rem; }
+  .work-panel .pose::after {
+    content:"+"; position:absolute; right:.35rem; bottom:.35rem; width:1.4rem; height:1.4rem;
+    display:grid; place-items:center; background:#20211ee8; color:white; border-radius:50%;
+    font:500 1rem/1 var(--sans);
+  }
+  .work-panel .posegrid[aria-pressed=true] .pose::after { content:"−"; }
+  .work-panel .media-credit { margin:0 0 .6rem; }
+  .work-panel .media-credit a { display:inline-flex; align-items:center; min-height:44px; }
   .work-panel .schedule div { padding:.65rem .4rem; text-align:center; }
   .work-panel .routine-slot { grid-template-columns:1fr; gap:.2rem; margin:.7rem 0; }
   .work-panel .coach-actions { display:grid; grid-template-columns:1fr; }
+}
+@media(max-height:480px) {
+  .work-panel { width:min(42rem,calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .work-panel .sheet { max-height:calc(100dvh - 1.5rem - env(safe-area-inset-bottom)); }
+  .work-panel .panel-head { padding:.6rem 1rem; align-items:center; }
+  .work-panel .panel-kicker { display:none; }
+  .work-panel .panel-body { padding:1rem; }
 }
 @media(prefers-reduced-motion:reduce) {
   .work-panel[open],.work-panel .exsvg * { animation:none!important; }
