@@ -1,6 +1,6 @@
-const CACHE = 'forge-journal-fd21860fa149';
+const CACHE = 'forge-journal-dc486d105cfe';
 const ASSETS = [
-  'index.html','shell.js','studio.js','studio.css','nutrition.js','nutrition.css','nutrition-bowl.webp',
+  'index.html','shell.js','studio.js','studio.css',
   'metrics.js','metrics.css','training.js','training.css','journal.js','manifest.webmanifest',
   'media/forge-mark.svg','media/pullup.webp','media/app-192.png','media/app-512.png',
   'legacy/program.js','legacy/forge-core.js','legacy/index.html',

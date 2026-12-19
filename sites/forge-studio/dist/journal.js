@@ -7,12 +7,10 @@
   const settingsKey = 'forge_settings_v2';
   const timerKey = 'forge_timer_v3';
   const safetyKey = 'forge_safety_snapshot_v2';
-  const mealsKey = 'forgeFuel.meals.v1';
   const activityKey = 'forgeActivity.entries';
-  const unitKey = 'forgeMetrics.unit';
-  const recognized = new Set([historyKey, activeKey, settingsKey, timerKey, safetyKey, mealsKey, activityKey, unitKey]);
-  const metricKey = /^forgeMetrics\.(weight|steps)\.(\d{4}-\d{2}-\d{2})$/;
-  const isJournalKey = key => recognized.has(key) || metricKey.test(key);
+  const recognized = new Set([historyKey, activeKey, settingsKey, timerKey, safetyKey, activityKey]);
+  const retiredMetricKey = /^forgeMetrics\.(weight|steps)\.(\d{4}-\d{2}-\d{2})$/;
+  const retiredKey = key => key === 'forgeFuel.meals.v1' || key === 'forgeMetrics.unit' || retiredMetricKey.test(key);
   const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const text = (value, max = 1000) => typeof value === 'string' && value.length <= max;
   const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -70,19 +68,15 @@
       (value.active == null || validWorkout(value.active,true));
     if (key === timerKey) return plain(value) && finite(value.total) && value.total>0 && timestamp(value.endAt) &&
       optional(value.nextLabel,s=>text(s,2000)) && optional(value.nextHTML,s=>text(s,4096));
-    if (key === mealsKey) return uniqueRows(value, row=>window.ForgeNutrition.validEntry(row));
-    if (key === activityKey) return uniqueRows(value,validActivity);
-    if (key === unitKey) return value==='kg' || value==='lb';
-    const metric = metricKey.exec(key);
-    return !!metric && validDay(metric[2]) && (metric[1]==='weight' ? finite(value) && value>0 && value<=1500 :
-      Number.isSafeInteger(value) && value>=0 && value<=1000000);
+    return key === activityKey && uniqueRows(value,validActivity);
   }
 
   function cleanRecords(records) {
     if (!plain(records)) throw new Error('This file has no journal records.');
     const result=Object.create(null);
     for (const [key,value] of Object.entries(records)) {
-      if (!isJournalKey(key) || !validValue(key,value)) throw new Error('This file contains an unrecognized or invalid journal entry.');
+      if (retiredKey(key)) continue;
+      if (!recognized.has(key) || !validValue(key,value)) throw new Error('This file contains an unrecognized or invalid journal entry.');
       // The old workout timer persisted generated HTML. The human-readable caption carries its complete meaning.
       result[key] = key===timerKey ? {endAt:Number(value.endAt),total:value.total,nextLabel:value.nextLabel || 'Rest timer'} : value;
     }
@@ -92,7 +86,7 @@
     const entries=Object.create(null);
     for (let i=0;i<localStorage.length;i++) {
       const key=localStorage.key(i);
-      if (key && isJournalKey(key)) entries[key]=JSON.parse(localStorage.getItem(key));
+      if (key && recognized.has(key)) entries[key]=JSON.parse(localStorage.getItem(key));
     }
     return cleanRecords(entries);
   }
@@ -100,14 +94,18 @@
     const backup=JSON.parse(file);
     if (!plain(backup) || backup.format!==format || backup.version!==version)
       throw new Error('Choose a FORGE journal backup. Use Workout data for older workout backups.');
-    return cleanRecords(backup.records);
+    const records = cleanRecords(backup.records);
+    if (Object.keys(backup.records).length && !Object.keys(records).length) {
+      throw new Error('This backup contains no training journal entries to restore.');
+    }
+    return records;
   }
   function writeRecords(records) {
     const keys=Object.keys(records);
     const obsolete=[];
     for (let i=0;i<localStorage.length;i++) {
       const key=localStorage.key(i);
-      if (key && isJournalKey(key) && !Object.hasOwn(records,key)) obsolete.push(key);
+      if (key && recognized.has(key) && !Object.hasOwn(records,key)) obsolete.push(key);
     }
     obsolete.forEach(key=>localStorage.removeItem(key));
     keys.forEach(key=>localStorage.setItem(key,JSON.stringify(records[key])));
@@ -133,10 +131,7 @@
   function describe(records) {
     const counts=[
       [(records[historyKey]||[]).length,'workout','workouts'],
-      [(records[mealsKey]||[]).length,'meal','meals'],
-      [(records[activityKey]||[]).length,'off-day activity','off-day activities'],
-      [Object.keys(records).filter(key=>key.startsWith('forgeMetrics.weight.')).length,'weigh-in','weigh-ins'],
-      [Object.keys(records).filter(key=>key.startsWith('forgeMetrics.steps.')).length,'step total','step totals']
+      [(records[activityKey]||[]).length,'off-day activity','off-day activities']
     ];
     if (records[activeKey]) counts.push([1,'active workout','active workouts']);
     return counts.map(([n,one,many])=>n+' '+(n===1?one:many)).join(' · ');
