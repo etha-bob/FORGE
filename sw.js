@@ -1,6 +1,6 @@
-const CACHE = 'forge-v6-2026-10-31';
+const CACHE = 'forge-v7-2026-12-21';
 const CORE = [
-  './', './index.html', './forge-core.js', './manifest.webmanifest',
+  './', './index.html', './forge-core.js', './sites/forge-studio/dist/legacy/program.js', './manifest.webmanifest',
   './assets/icon-192.png', './assets/icon-512.png', './assets/rest-silence.m4a',
   './assets/exercises/arnold-press-finish.jpg', './assets/exercises/arnold-press-start.jpg',
   './assets/exercises/bicep-curl-finish.jpg', './assets/exercises/bicep-curl-start.jpg',

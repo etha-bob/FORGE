@@ -33,6 +33,7 @@
   }
 
   function estimateMinutes(day) {
+    if (day.minutes) return day.minutes;
     const seconds = day.exercises.reduce((sum, exercise) => sum + exercise.sets * (exercise.rest + 42), 0);
     return Math.max(20, Math.round(seconds / 300) * 5);
   }

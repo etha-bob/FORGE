@@ -1,5 +1,30 @@
 const assert = require('node:assert/strict');
 const core = require('../forge-core.js');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const context = { window: {} };
+vm.runInNewContext(fs.readFileSync(require.resolve('../sites/forge-studio/dist/legacy/program.js'), 'utf8'), context);
+const routine = structuredClone(context.window.ForgeProgram);
+for (const api of [core, require('../sites/forge-studio/dist/legacy/forge-core.js')]) {
+  assert.deepEqual(routine.map(day => day.key), api.DEFAULT_ORDER);
+  assert.equal(api.nextDayKey([]), 'lowerA');
+  assert.deepEqual(routine.map(day => day.exercises.reduce((sum, ex) => sum + ex.sets, 0)), [12, 17, 14, 17]);
+  assert.deepEqual(routine.flatMap(day => day.exercises.filter(ex => ex.id === 'pull-up').map(ex => ex.sets)), [2, 1]);
+  for (const [index, day] of routine.entries()) {
+    assert.equal(api.nextDayKey([{dayKey: day.key, ts: 1}]), routine[(index + 1) % 4].key);
+    assert.equal(new Set(day.exercises.map(ex => ex.slot)).size, day.exercises.length);
+    for (const ex of day.exercises) assert.ok(api.EXERCISE_MUSCLES[ex.id] && api.EXERCISE_PATTERNS[ex.id]);
+  }
+  const customized = api.applyMovementSubstitutions(routine, {'upperB:1': 'one-arm-row', 'upperA:6': 'hammer-curl'});
+  assert.equal(customized[3].exercises[2].id, 'one-arm-row');
+  assert.equal(customized[1].exercises[5].id, 'hammer-curl');
+  const press = {id:'shoulder-press', name:'Seated DB Shoulder Press', sets:[{weight:30,reps:12}]};
+  const oldA = {dayKey:'upperA', ts:200, exercises:[press]};
+  const oldB = {dayKey:'upperB', ts:100, exercises:[press]};
+  assert.equal(api.findPreviousExercise([oldA], 'upperB', press.id, press.name).dayKey, 'upperA');
+  assert.equal(api.findPreviousExercise([oldA,oldB], 'upperB', press.id, press.name).dayKey, 'upperB');
+}
 
 const history = [
   { dayKey: 'upperA', dayName: 'Upper A', ts: 100, finishedTs: 110, exercises: [
@@ -12,7 +37,7 @@ const history = [
 
 assert.equal(core.findPreviousExercise(history, 'upperA', 'incline-db-press', 'Incline DB Press').sets[0].weight, 25);
 assert.equal(core.findPreviousExercise(history, 'upperB', 'incline-db-press', 'Incline DB Press').sets[0].weight, 35);
-assert.equal(core.nextDayKey(history), 'lowerB');
+assert.equal(core.nextDayKey(history), 'lowerA');
 assert.equal(core.mergeHistory(history, [history[0]]).length, 2);
 assert.equal(core.validHistory(history), true);
 assert.equal(core.validHistory([{ dayKey: 'x', dayName: 'X', ts: 1, exercises: [{ name: 'Bad' }] }]), false);

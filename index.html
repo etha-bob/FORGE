@@ -618,17 +618,17 @@
     <div class="grab"></div>
     <button class="close" data-close="program">✕</button>
     <h3>Your Training Plan</h3>
-    <p class="program-intro">Built for an adjustable bench, 10+ lb dumbbells in 5 lb jumps, and a pull-up bar. The four sessions form a rolling sequence—if you train three days, continue with the next card instead of restarting every Monday.</p>
+    <p class="program-intro">Built for an adjustable bench, 10+ lb dumbbells in 5 lb jumps, a pull-up bar and a captain’s chair. The four sessions form a rolling sequence—if you train three days, continue with the next card instead of restarting every Monday.</p>
     <div class="schedule">
-      <div>MON<strong>Upper A</strong></div><div>TUE<strong>Lower A</strong></div><div>THU<strong>Upper B</strong></div><div>FRI<strong>Lower B</strong></div>
+      <div>MON<strong>Lower A</strong></div><div>TUE<strong>Upper A</strong></div><div>THU<strong>Lower B</strong></div><div>FRI<strong>Upper B</strong></div>
     </div>
     <div class="rule lockrow">
       <div class="lockcopy"><b>Lock Screen timer</b><p>Show rest as iPhone Now Playing while the screen is asleep, then attempt a completion notification.</p><p class="capability" id="lockCapability">Off · may pause music while active</p></div>
       <button class="switch" id="lockToggle" role="switch" aria-checked="false" aria-label="Lock Screen timer"><span></span></button>
     </div>
-    <div class="rule"><b>Progression</b><p>Keep 1–2 clean reps in reserve. When every set reaches the top of its range, add 5 lb next time and build back up from the low end.</p></div>
-    <div class="rule"><b>Pull-ups</b><p>Upper A starts with pull-ups so you practice them fresh. On Upper B they follow incline press because that day prioritizes pressing. Use clean singles, controlled negatives, or safe foot assistance from the bench as needed.</p></div>
-    <div class="rule"><b>Weekly target</b><p>Three sessions is the floor; four is the target. Consistent hard sets beat forcing a calendar reset or adding more exercises.</p></div>
+    <div class="rule"><b>Progression</b><p>Leave 1–2 reps in reserve. Increase weight after every set reaches the top of its range with clean form at the same load. Use smaller jumps for isolation work when available.</p></div>
+    <div class="rule"><b>Pull-ups</b><p>Practice after the first press on each upper day. Do two sets on Tuesday and one on Friday. Use foot assistance as needed.</p></div>
+    <div class="rule"><b>Weekly target</b><p>Continue the rotation after missed days. Plan around Wednesday handstands, optional Friday conditioning, Saturday rest and Sunday climbing.</p></div>
     <div class="rule">
       <b>Routine editor</b><p>Swap compatible dumbbell, bench, or pull-up-bar movements. Changes apply to new workouts only; completed history keeps its original stable exercise IDs.</p>
       <details class="routine-editor-panel" id="routineEditorPanel">
@@ -693,44 +693,9 @@
 <audio id="lockAudio" src="assets/rest-silence.m4a" preload="auto" playsinline></audio>
 
 <script src="forge-core.js"></script>
+<script src="sites/forge-studio/dist/legacy/program.js"></script>
 <script>
-const BASE_PLAN = [
-  { key:'upperA', name:'Upper A', kicker:'Pull · Press', accent:'#ff2e3f', exercises:[
-    { id:'pull-up', n:'Pull-Up Progression', sets:3, rep:'3–8', rest:180, sw:0, sr:3, bodyweight:true, note:'Clean reps first. Then use controlled negatives or safe foot assistance if needed.' },
-    { id:'flat-db-bench', n:'Flat DB Bench Press', sets:3, rep:'6–10', rest:150, sw:40, sr:8 },
-    { id:'one-arm-row', n:'One-Arm DB Row', sets:3, rep:'8–12', rest:120, sw:45, sr:10, note:'Each arm — log the weaker side.' },
-    { id:'shoulder-press', n:'Seated DB Shoulder Press', sets:3, rep:'8–12', rest:120, sw:25, sr:10 },
-    { id:'incline-db-press', n:'Incline DB Press', sets:2, rep:'10–15', rest:90, sw:35, sr:10 },
-    { id:'lateral-raise', n:'DB Lateral Raise', sets:2, rep:'12–20', rest:60, sw:10, sr:15 },
-    { id:'bicep-curl', n:'DB Bicep Curl', sets:2, rep:'10–15', rest:60, sw:20, sr:12 },
-    { id:'overhead-triceps', n:'DB Overhead Triceps Ext.', sets:2, rep:'10–15', rest:60, sw:25, sr:12 },
-  ]},
-  { key:'lowerA', name:'Lower A', kicker:'Squat · Hinge', accent:'#23d3a0', exercises:[
-    { id:'goblet-squat', n:'DB Goblet Squat', sets:3, rep:'8–12', rest:150, sw:55, sr:8 },
-    { id:'romanian-deadlift', n:'DB Romanian Deadlift', sets:3, rep:'8–12', rest:150, sw:45, sr:10 },
-    { id:'bulgarian-split-squat', n:'DB Bulgarian Split Squat', sets:3, rep:'8–12', rest:120, sw:20, sr:10, note:'Per leg — log the weaker side.' },
-    { id:'calf-raise', n:'Standing DB Calf Raise', sets:3, rep:'12–20', rest:60, sw:55, sr:15 },
-    { id:'hanging-leg-raise', n:'Hanging Leg Raise', sets:3, rep:'8–15', rest:75, sw:0, sr:10, bodyweight:true },
-  ]},
-  { key:'upperB', name:'Upper B', kicker:'Press · Pull', accent:'#ff5a47', exercises:[
-    { id:'incline-db-press', n:'Incline DB Press', sets:3, rep:'6–10', rest:150, sw:40, sr:8 },
-    { id:'chest-supported-row', n:'Chest-Supported DB Row', sets:3, rep:'8–12', rest:120, sw:40, sr:10 },
-    { id:'pull-up', n:'Pull-Up Progression', sets:2, rep:'3–8', rest:180, sw:0, sr:3, bodyweight:true, note:'Fewer sets today; pressing is the priority.' },
-    { id:'arnold-press', n:'DB Arnold Press', sets:3, rep:'8–12', rest:120, sw:25, sr:10 },
-    { id:'pullover', n:'DB Pullover', sets:2, rep:'10–15', rest:90, sw:40, sr:12 },
-    { id:'lateral-raise', n:'DB Lateral Raise', sets:2, rep:'12–20', rest:60, sw:10, sr:15 },
-    { id:'hammer-curl', n:'DB Hammer Curl', sets:2, rep:'10–15', rest:60, sw:20, sr:12 },
-    { id:'skull-crusher', n:'DB Skull Crusher', sets:2, rep:'10–15', rest:60, sw:20, sr:12 },
-  ]},
-  { key:'lowerB', name:'Lower B', kicker:'Unilateral · Glutes', accent:'#14b8e0', exercises:[
-    { id:'bulgarian-split-squat', n:'DB Bulgarian Split Squat', sets:3, rep:'8–12', rest:150, sw:20, sr:10, note:'Per leg — log the weaker side.' },
-    { id:'hip-thrust', n:'DB Hip Thrust', sets:3, rep:'10–15', rest:120, sw:45, sr:12, note:'Upper back on bench; hold one dumbbell across the hips.' },
-    { id:'reverse-lunge', n:'DB Reverse Lunge', sets:3, rep:'8–12', rest:120, sw:15, sr:10, note:'Per leg — log the weaker side.' },
-    { id:'single-leg-rdl', n:'Single-Leg DB Romanian Deadlift', sets:3, rep:'8–12', rest:120, sw:20, sr:10, note:'Per leg. Use the bench lightly for balance if needed.' },
-    { id:'calf-raise', n:'DB Single-Leg Calf Raise', sets:3, rep:'12–20', rest:60, sw:25, sr:15, note:'Per leg.' },
-    { id:'plank', n:'Side Plank', sets:3, rep:'30–60s', rest:60, sw:0, sr:30, metric:'sec', bodyweight:true, note:'Log seconds for the weaker side.' },
-  ]},
-];
+const BASE_PLAN = window.ForgeProgram;
 let PLAN=BASE_PLAN;
 
 /* ============================ EXERCISE GUIDES ============================ */
@@ -944,7 +909,18 @@ GUIDE.sideplank={cues:[
   'End the set when the hips rotate or sag; log the weaker side.'
 ],fig:''};
 
+GUIDE.chair={fig:'',cues:[
+  'Rest your forearms on the pads with your back supported and shoulders down.',
+  'Raise your legs toward parallel, bending your knees slightly if needed.',
+  'Curl your pelvis up at the top. Lower over 2–3 seconds without swinging.'
+]};
+GUIDE.reversefly={fig:'',cues:[
+  'Lie chest down on an incline bench with your feet planted and arms hanging.',
+  'Keep a slight bend in your elbows. Sweep the weights out to the sides without shrugging.',
+  'Keep your chest supported as you lower the weights slowly.'
+]};
 const NAME2PAT = {
+  'Captain’s Chair Leg Raise':'chair','Chest-Supported Reverse Fly':'reversefly',
   'Flat DB Bench Press':'press_flat','One-Arm DB Row':'row','Seated DB Shoulder Press':'press_over',
   'Incline DB Press':'press_incline','DB Lateral Raise':'raise_lat','DB Bicep Curl':'curl',
   'DB Overhead Triceps Ext.':'tri_ext','DB Goblet Squat':'squat','DB Romanian Deadlift':'hinge',
@@ -1024,17 +1000,26 @@ function fmtSet(s,metric){
 }
 function progressionGoal(ex,prev){
   if(!prev) return '';
+  if(ex.metric==='sec') return 'NEXT TARGET · Hold with steady hips for up to 60 seconds per side';
   if(ex.bodyweight) return 'NEXT TARGET · Add 1 clean total rep before using harder reps';
   const range=String(ex.rep).match(/(\d+)\D+(\d+)/);
   const top=range?Number(range[2]):null;
-  const work=prev.sets.slice(0,ex.sets.length);
-  if(top && work.length>=ex.sets.length && work.every(set=>Number(set.reps)>=top)){
+  const work=prev.sets;
+  if(work.some(set=>Number(set.weight)!==Number(work[0].weight))){
+    if(ex.id==='bicep-curl' && work.length===2){
+      const midpoint=(Number(work[0].weight)+Number(work[1].weight))/2;
+      if(midpoint>0 && midpoint%5===0) return `NEXT TARGET · Try ${midpoint} lb for both sets with 2 minutes of rest`;
+    }
+    return 'NEXT TARGET · Choose a steady load you can control across all sets';
+  }
+  if(top && work.length>=ex.sets.length && work.every(set=>Number(set.reps)>=top && (set.rir==null || Number(set.rir)>=1))){
     const load=Math.max(...work.map(set=>Number(set.weight)||0))+5;
     return `NEXT TARGET · Try ${load} lb with clean reps`;
   }
   return 'NEXT TARGET · Match the load and add 1 clean rep where you can';
 }
 function estimateMins(day){
+  if(day.minutes) return day.minutes;
   const seconds=day.exercises.reduce((sum,ex)=>sum+ex.sets*(ex.rest+42),0);
   return Math.max(20,Math.round(seconds/300)*5);
 }
@@ -1165,7 +1150,7 @@ function renderExercise(){
   const prev=prevSessionForExercise(session.dayKey,ex.id,ex.name);
   const lastHTML = prev ? `
     <div class="lasttime">
-      <div class="lh">Last ${esc(session.dayName)}<span class="d">${new Date(prev.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>
+      <div class="lh">Last ${esc(PLAN.find(day=>day.key===prev.dayKey)?.name||session.dayName)}<span class="d">${new Date(prev.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>
       <div class="chips">${prev.sets.map((s,i)=>`<div class="lchip"><span>${i+1}</span>${fmtSet(s,ex.metric)}${s.rir!=null?` <em>RIR ${s.rir}</em>`:''}</div>`).join('')}</div>
       <div class="goalstrip">${progressionGoal(ex,prev)}</div>
     </div>` : '';
@@ -1647,10 +1632,8 @@ function movementCatalog(){
   return [...byId.values()];
 }
 function renderRoutineEditor(){
-  const settings=LS.get(K_SETTINGS,{});
-  const overrides=settings.programOverrides||{};
   const catalog=movementCatalog();
-  const changed=Object.keys(overrides).length;
+  const changed=PLAN.reduce((sum,day,i)=>sum+day.exercises.filter((ex,j)=>ex.id!==BASE_PLAN[i].exercises[j].id).length,0);
   $('routineEditorState').textContent=changed?`${changed} customized`:'Default';
   let html='';
   PLAN.forEach((day,dayIndex)=>{
@@ -1669,9 +1652,9 @@ function renderRoutineEditor(){
   $('routineEditor').innerHTML=html;
   $('routineEditor').querySelectorAll('select').forEach(select=>{
     select.onchange=()=>{
-      const key=`${select.dataset.routineDay}:${select.dataset.routineIndex}`;
       const dayIndex=BASE_PLAN.findIndex(day=>day.key===select.dataset.routineDay);
       const base=BASE_PLAN[dayIndex].exercises[Number(select.dataset.routineIndex)];
+      const key=`${select.dataset.routineDay}:${base.slot}`;
       const next=LS.get(K_SETTINGS,{}); next.programOverrides={...(next.programOverrides||{})};
       if(select.value===base.id) delete next.programOverrides[key]; else next.programOverrides[key]=select.value;
       LS.set(K_SETTINGS,next); refreshPlan(); renderRoutineEditor(); renderHome();

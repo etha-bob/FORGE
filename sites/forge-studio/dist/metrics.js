@@ -145,7 +145,7 @@
   }
 
   const setNumber = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
-  const legacyNames = new Map([['Plank','plank'], ['Hanging Leg Raise / Crunch','hanging-leg-raise']]);
+  const legacyNames = new Map([['Hanging Leg Raise','hanging-leg-raise'], ['DB Pullover','pullover'], ['DB Arnold Press','arnold-press'], ['Plank','plank'], ['Hanging Leg Raise / Crunch','hanging-leg-raise']]);
   const html = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 
   function trainedMovements() {

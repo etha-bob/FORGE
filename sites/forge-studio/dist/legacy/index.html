@@ -133,9 +133,9 @@
     </header>
     <div class="panel-body">
     <h3 class="panel-subtitle">Four-day rotation</h3>
-    <p class="program-intro">Train with an adjustable bench, dumbbells in 5 lb increments, and a pull-up bar. Pick up with the next session whenever you train.</p>
+    <p class="program-intro">Train with an adjustable bench, dumbbells in 5 lb increments, a pull-up bar and a captain’s chair. Pick up with the next session whenever you train.</p>
     <div class="schedule">
-      <div>MON<strong>Upper A</strong></div><div>TUE<strong>Lower A</strong></div><div>THU<strong>Upper B</strong></div><div>FRI<strong>Lower B</strong></div>
+      <div>MON<strong>Lower A</strong></div><div>TUE<strong>Upper A</strong></div><div>THU<strong>Lower B</strong></div><div>FRI<strong>Upper B</strong></div>
     </div>
     <div class="rule lockrow">
       <div class="lockcopy"><h3>Lock Screen timer</h3><p>Show your rest timer in Now Playing on iPhone and request a notification when the countdown ends.</p><p class="capability" id="lockCapability">Off · may pause music while active</p></div>
@@ -149,9 +149,9 @@
         <button class="routine-reset" id="routineReset">Restore default movements</button>
       </details>
     </div>
-    <div class="rule"><h3>Progression</h3><p>Keep 1–2 clean reps in reserve. When every set reaches the top of its range, add 5 lb next time and build back up from the low end.</p></div>
-    <div class="rule"><h3>Pull-ups</h3><p>Upper A opens with pull-ups. Upper B prioritizes incline press first. Use clean singles, controlled negatives, or safe foot assistance from the bench as needed.</p></div>
-    <div class="rule"><h3>Weekly target</h3><p>Aim for four sessions. If you train three days one week, continue the rotation where you left off.</p></div>
+    <div class="rule"><h3>Progression</h3><p>Leave 1–2 reps in reserve. Increase weight after every set reaches the top of its range with clean form at the same load. Use smaller jumps for isolation work when available.</p></div>
+    <div class="rule"><h3>Pull-ups</h3><p>Practice after the first press on each upper day. Do two sets on Tuesday and one on Friday. Use foot assistance as needed.</p></div>
+    <div class="rule"><h3>Weekly target</h3><p>Continue the rotation after missed days. Plan around Wednesday handstands, optional Friday conditioning, Saturday rest and Sunday climbing.</p></div>
     <div class="rule"><h3>Effort &amp; safety</h3><p>Use the exercise guides for position cues and work at a controlled tempo. Stop for sharp pain, dizziness, or loss of control.</p></div>
     </div>
   </div>
@@ -428,7 +428,18 @@ GUIDE.sideplank={cues:[
   'End the set when the hips rotate or sag; log the weaker side.'
 ],fig:''};
 
+GUIDE.chair={fig:'',cues:[
+  'Rest your forearms on the pads with your back supported and shoulders down.',
+  'Raise your legs toward parallel, bending your knees slightly if needed.',
+  'Curl your pelvis up at the top. Lower over 2–3 seconds without swinging.'
+]};
+GUIDE.reversefly={fig:'',cues:[
+  'Lie chest down on an incline bench with your feet planted and arms hanging.',
+  'Keep a slight bend in your elbows. Sweep the weights out to the sides without shrugging.',
+  'Keep your chest supported as you lower the weights slowly.'
+]};
 const NAME2PAT = {
+  'Captain’s Chair Leg Raise':'chair','Chest-Supported Reverse Fly':'reversefly',
   'Flat DB Bench Press':'press_flat','One-Arm DB Row':'row','Seated DB Shoulder Press':'press_over',
   'Incline DB Press':'press_incline','DB Lateral Raise':'raise_lat','DB Bicep Curl':'curl',
   'DB Overhead Triceps Ext.':'tri_ext','DB Goblet Squat':'squat','DB Romanian Deadlift':'hinge',
@@ -530,11 +541,19 @@ function fmtSet(s,metric){
 }
 function progressionGoal(ex,prev){
   if(!prev) return '';
+  if(ex.metric==='sec') return 'NEXT TARGET · Hold with steady hips for up to 60 seconds per side';
   if(ex.bodyweight) return 'NEXT TARGET · Add 1 clean total rep before using harder reps';
   const range=String(ex.rep).match(/(\d+)\D+(\d+)/);
   const top=range?Number(range[2]):null;
-  const work=prev.sets.slice(0,ex.sets.length);
-  if(top && work.length>=ex.sets.length && work.every(set=>Number(set.reps)>=top)){
+  const work=prev.sets;
+  if(work.some(set=>Number(set.weight)!==Number(work[0].weight))){
+    if(ex.id==='bicep-curl' && work.length===2){
+      const midpoint=(Number(work[0].weight)+Number(work[1].weight))/2;
+      if(midpoint>0 && midpoint%5===0) return `NEXT TARGET · Try ${midpoint} lb for both sets with 2 minutes of rest`;
+    }
+    return 'NEXT TARGET · Choose a steady load you can control across all sets';
+  }
+  if(top && work.length>=ex.sets.length && work.every(set=>Number(set.reps)>=top && (set.rir==null || Number(set.rir)>=1))){
     const load=Math.max(...work.map(set=>Number(set.weight)||0))+5;
     return `NEXT TARGET · Try ${load} lb with clean reps`;
   }
@@ -607,9 +626,8 @@ function renderExercise(){
   const metricLabel=timed?'Seconds':'Reps';
   const media=Object.hasOwn(MEDIA,ex.id)?MEDIA[ex.id]:(Object.hasOwn(LEGACY_MEDIA,ex.name)?LEGACY_MEDIA[ex.name]:null);
   const family=PLAN.find(day=>day.key===session.dayKey);
-  const picture=media?'assets/exercises/'+media+'-finish.jpg':'../media/pullup.webp';
   $('wkMovement').innerHTML=`
-    <img class="wk-photo" src="${picture}" alt="">
+    ${media?`<img class="wk-photo" src="assets/exercises/${media}-finish.jpg" alt="">`:''}
     <div class="wk-movement-copy">
       ${family?`<div class="wk-eyebrow">${esc(family.kicker)}</div>`:''}
       <h2 tabindex="-1">${esc(ex.name)}</h2>
@@ -623,7 +641,7 @@ function renderExercise(){
   const prev=prevSessionForExercise(session.dayKey,ex.id,ex.name);
   $('wkPrevious').innerHTML=prev?`
     <section class="lasttime">
-      <h2 class="lh">Last ${esc(session.dayName)}<span>${new Date(Number(prev.ts)).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></h2>
+      <h2 class="lh">Last ${esc(PLAN.find(day=>day.key===prev.dayKey)?.name||session.dayName)}<span>${new Date(Number(prev.ts)).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></h2>
       <div class="wk-last-sets">${prev.sets.map((s,i)=>`<span>Set ${i+1}<b>${esc(fmtSet(s,ex.metric))}</b>${s.rir!=null?` · ${esc(s.rir)} RIR`:''}</span>`).join('')}</div>
       <p class="wk-goal">${esc(progressionGoal(ex,prev))}</p>
     </section>`:'';
@@ -1162,10 +1180,8 @@ function movementCatalog(){
   return [...byId.values()];
 }
 function renderRoutineEditor(){
-  const settings=LS.get(K_SETTINGS,{});
-  const overrides=settings.programOverrides||{};
   const catalog=movementCatalog();
-  const changed=Object.keys(overrides).length;
+  const changed=PLAN.reduce((sum,day,i)=>sum+day.exercises.filter((ex,j)=>ex.id!==BASE_PLAN[i].exercises[j].id).length,0);
   $('routineEditorState').textContent=changed?`${changed} customized`:'Default';
   let html='';
   PLAN.forEach((day,dayIndex)=>{
@@ -1185,9 +1201,9 @@ function renderRoutineEditor(){
   $('routineEditor').innerHTML=html;
   $('routineEditor').querySelectorAll('select').forEach(select=>{
     select.onchange=()=>{
-      const key=`${select.dataset.routineDay}:${select.dataset.routineIndex}`;
       const dayIndex=BASE_PLAN.findIndex(day=>day.key===select.dataset.routineDay);
       const base=BASE_PLAN[dayIndex].exercises[Number(select.dataset.routineIndex)];
+      const key=`${select.dataset.routineDay}:${base.slot}`;
       const next=LS.get(K_SETTINGS,{}); next.programOverrides={...(next.programOverrides||{})};
       if(select.value===base.id) delete next.programOverrides[key]; else next.programOverrides[key]=select.value;
       LS.set(K_SETTINGS,next); refreshPlan(); renderRoutineEditor(); renderHome();

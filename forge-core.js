@@ -5,7 +5,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const DEFAULT_ORDER = ['upperA', 'lowerA', 'upperB', 'lowerB'];
+  const DEFAULT_ORDER = ['lowerA', 'upperA', 'lowerB', 'upperB'];
   const COACH_SCHEMA_VERSION = '1.0';
   const SECONDARY_SET_FACTOR = 0.5;
   const EXERCISE_MUSCLES = {
@@ -21,6 +21,8 @@
     'romanian-deadlift': { primary: ['Hamstrings', 'Glutes'], secondary: ['Back'] },
     'bulgarian-split-squat': { primary: ['Quadriceps', 'Glutes'], secondary: ['Hamstrings'] },
     'calf-raise': { primary: ['Calves'], secondary: [] },
+    'captains-chair-leg-raise': { primary: ['Core'], secondary: [] },
+    'reverse-fly': { primary: ['Shoulders'], secondary: ['Back'] },
     'hanging-leg-raise': { primary: ['Core'], secondary: [] },
     'chest-supported-row': { primary: ['Back'], secondary: ['Biceps'] },
     'arnold-press': { primary: ['Shoulders'], secondary: ['Triceps'] },
@@ -51,6 +53,8 @@
     'romanian-deadlift': 'hinge',
     'single-leg-rdl': 'hinge',
     'calf-raise': 'calves',
+    'captains-chair-leg-raise': 'core-flexion',
+    'reverse-fly': 'rear-delt',
     'hanging-leg-raise': 'core-flexion',
     'plank': 'core-stability',
     'hip-thrust': 'hip-extension',
@@ -97,6 +101,10 @@
       if (exercise && Array.isArray(exercise.sets) && exercise.sets.length) {
         return { ts: session.ts, sets: exercise.sets, dayKey: session.dayKey };
       }
+    }
+    // Shoulder press moved to B. Only seed it from A until a B record exists.
+    if (dayKey === 'upperB' && exerciseId === 'shoulder-press') {
+      return findPreviousExercise(history, 'upperA', exerciseId, exerciseName);
     }
     return null;
   }
@@ -198,7 +206,7 @@
     return (basePlan || []).map(day => {
       const used = new Set();
       const exercises = (day.exercises || []).map((slot, index) => {
-        const replacement = catalog.get(overrides[`${day.key}:${index}`]);
+        const replacement = catalog.get(overrides[`${day.key}:${slot.slot ?? index}`]);
         const compatible = replacement && EXERCISE_PATTERNS[replacement.id] &&
           EXERCISE_PATTERNS[replacement.id] === EXERCISE_PATTERNS[slot.id] && !used.has(replacement.id);
         const movement = compatible ? replacement : slot;
@@ -220,7 +228,9 @@
 
   function programLookup(program) {
     const byContext = new Map();
-    const byName = new Map();
+    const byName = new Map([
+      ['Hanging Leg Raise', 'hanging-leg-raise'], ['DB Arnold Press', 'arnold-press'], ['DB Pullover', 'pullover']
+    ]);
     (program || []).forEach(day => (day.exercises || []).forEach(exercise => {
       const normalized = {
         exerciseId: exercise.id,

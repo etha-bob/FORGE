@@ -82,7 +82,8 @@ const path = require('node:path');
   await page.locator('[data-close="data"]').last().click();
 
   if (process.env.FORGE_BACKUP) {
-    for (let i = 0; i < 4; i += 1) await page.locator('#navNext').click();
+    await page.evaluate(() => startSession('upperA'));
+    for (let i = 0; i < 3; i += 1) await page.locator('#navNext').click();
     if (!(await page.locator('.lasttime .lh').textContent()).includes('Last Upper A')) throw new Error('A-day context label missing');
     if (await page.locator('#r0').inputValue() !== '9') throw new Error('Upper A incline history was not used');
     await page.evaluate(() => startSession('upperB'));

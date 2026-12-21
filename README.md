@@ -1,10 +1,10 @@
 # FORGE — iPhone Workout PWA
 
-A no-build workout logger for an adjustable bench, dumbbells, and pull-up bar.
+A no-build workout logger for an adjustable bench, dumbbells, pull-up bar, and captain’s chair.
 It is designed for GitHub Pages and an iPhone home-screen install.
 
 ## What it does
-- Follow a rolling Upper A / Lower A / Upper B / Lower B rotation
+- Follow a rolling Lower A / Upper A / Lower B / Upper B rotation
 - Walk through each exercise one at a time
 - Log weight + reps per set with 5 lb tap steppers
 - Auto-fill from the same exercise on the same A/B day
@@ -19,7 +19,7 @@ It is designed for GitHub Pages and an iPhone home-screen install.
 - Shares a versioned weekly Coach Report from iPhone and exports a full-history
   coaching report with progression, volume, and explicit missing-data context
 - Safely merge v1/v2 backups without overwriting existing history
-- Work fully offline, including locally stored exercise start/finish guides
+- Work fully offline, with local exercise cues and available start/finish photos
 
 ## Deploy the journal on GitHub Pages
 
